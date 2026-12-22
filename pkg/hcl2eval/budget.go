@@ -134,7 +134,7 @@ func (e metered) Value(ctx *hcl.EvalContext) (cty.Value, hcl.Diagnostics) {
 // attribute, template part, collection element, for-expression operand. The
 // nodes are collected first and rewritten after, because a wrapper hides the
 // node under it from the walk.
-func meterAST(body *hclsyntax.Body, m *meter) {
+func meterAST(body *hclsyntax.Body, m *meter) (err error) {
 	var nodes []hclsyntax.Node
 	hclsyntax.VisitAll(body, func(n hclsyntax.Node) hcl.Diagnostics {
 		nodes = append(nodes, n)
@@ -164,6 +164,28 @@ func meterAST(body *hclsyntax.Body, m *meter) {
 		case *hclsyntax.ObjectConsExpr:
 			for i := range n.Items {
 				n.Items[i].ValueExpr = wrap(n.Items[i].ValueExpr)
+				// A computed key is turned into a string before anything is
+				// charged: charge it first. A bare word is left alone, the
+				// key node reads it as a keyword.
+				if k, ok := n.Items[i].KeyExpr.(*hclsyntax.ObjectConsKeyExpr); ok {
+					if _, bare := k.Wrapped.(*hclsyntax.ScopeTraversalExpr); !bare {
+						k.Wrapped = wrap(k.Wrapped)
+					}
+				}
+			}
+		case *hclsyntax.ConditionalExpr:
+			// The branches are unified to one type (a number becomes a string)
+			// inside the node: charge them before.
+			n.Condition, n.TrueResult, n.FalseResult = wrap(n.Condition), wrap(n.TrueResult), wrap(n.FalseResult)
+		case *hclsyntax.IndexExpr:
+			n.Collection, n.Key = wrap(n.Collection), wrap(n.Key)
+		case *hclsyntax.RelativeTraversalExpr:
+			if err == nil {
+				err = m.checkSteps(n.Traversal)
+			}
+		case *hclsyntax.ScopeTraversalExpr:
+			if err == nil {
+				err = m.checkSteps(n.Traversal)
 			}
 		case *hclsyntax.TupleConsExpr:
 			for i := range n.Exprs {
@@ -181,6 +203,21 @@ func meterAST(body *hclsyntax.Body, m *meter) {
 			n.Val = wrap(n.Val)
 		}
 	}
+	return err
+}
+
+// checkSteps refuses a traversal whose literal number index is too large to
+// be written out: the key is turned into a string for the error message of a
+// failed lookup, before any expression is there to charge it.
+func (m *meter) checkSteps(t hcl.Traversal) error {
+	for _, s := range t {
+		if ix, ok := s.(hcl.TraverseIndex); ok && !ix.Key.IsNull() && ix.Key.IsKnown() && ix.Key.Type() == cty.Number {
+			if m.numberSize(ix.Key) > m.lim.MaxValueBytes {
+				return m.errBudget("index key: value too large")
+			}
+		}
+	}
+	return nil
 }
 
 // guarded returns the function table t with every function refused its

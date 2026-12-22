@@ -1,0 +1,2 @@
+go test fuzz v1
+[]byte("#guest-init\nhostname = true ? 1e30000000 : \"a\"\n")

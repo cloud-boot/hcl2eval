@@ -96,7 +96,12 @@ func bombs() map[string]string {
 		"regex-loop": doublingLocals(11, "hostname = \"h${length([for i in range(1024) : regexall(\""+
 			strings.Repeat("a?", 300)+"\", local.a10)])}\"\n"),
 		"format-width": "#guest-init\nhostname = format(\"%200000000s\", \"\")\n",
-		"setproduct":   "#guest-init\nhostname = \"h${length(setproduct(range(1000), range(1000)))}\"\n",
+		// The third review: a number unified to a string inside a node the
+		// meter did not wrap (conditional, index, computed object key).
+		"conditional-number": "#guest-init\nhostname = true ? 1e30000000 : \"a\"\n",
+		"index-number":       "#guest-init\nhostname = {a = \"x\"}[1e30000000]\n",
+		"object-key-number":  "#guest-init\nhostname = {(1e30000000) = \"x\"}[\"a\"]\n",
+		"setproduct":         "#guest-init\nhostname = \"h${length(setproduct(range(1000), range(1000)))}\"\n",
 		"nested-for": "#guest-init\nlocals {\n  a = range(1000)\n}\n" +
 			"hostname = \"h${length([for i in local.a : [for j in local.a : \"${i}-${j}\"]])}\"\n",
 	}

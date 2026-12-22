@@ -133,7 +133,9 @@ func Load(src []byte, target any, opts Options) error {
 	}
 	// Evaluation is bounded, not only its result (see budget.go).
 	m := newMeter(lim)
-	meterAST(f.Body.(*hclsyntax.Body), m)
+	if err := meterAST(f.Body.(*hclsyntax.Body), m); err != nil {
+		return fmt.Errorf("%s: %w", prefix, err)
+	}
 	funcs := opts.Functions
 	if funcs == nil {
 		funcs = Functions()
