@@ -23,7 +23,15 @@ func TestLoadRefusals(t *testing.T) {
 		"unknown local index": {"locals {\n a = local[\"nope\"]\n}\n", "local.nope is not defined"},
 	} {
 		t.Run(name, func(t *testing.T) {
-			err := Load([]byte(c.src), &doc{}, Options{})
+			var err error
+			func() {
+				defer func() {
+					if r := recover(); r != nil {
+						t.Errorf("panicked instead of refusing: %v", r)
+					}
+				}()
+				err = Load([]byte(c.src), &doc{}, Options{})
+			}()
 			var e *Error
 			if !errors.As(err, &e) {
 				t.Fatalf("got %v (%T), want an *Error", err, err)

@@ -7,6 +7,11 @@ import "testing"
 // fails and cancels.
 func TestCapWriterPastCap(t *testing.T) {
 	quiet := &capWriter{max: 4}
+	defer func() {
+		if r := recover(); r != nil {
+			t.Errorf("a writer without cancel panicked: %v", r)
+		}
+	}()
 	if n, err := quiet.Write([]byte("abcdef")); n != 6 || err != nil || quiet.over || quiet.buf.String() != "abcd" {
 		t.Errorf("stderr writer: n=%d err=%v over=%v buf=%q", n, err, quiet.over, quiet.buf.String())
 	}
