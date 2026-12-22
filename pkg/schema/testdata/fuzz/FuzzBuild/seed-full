@@ -1,0 +1,2 @@
+go test fuzz v1
+[]byte("hostname = \"web\"\nuser \"ops\" { ssh_authorized_keys = [\"ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\"] }\nfile \"/etc/motd\" {\n content = \"hi\"\n permissions = \"0600\"\n}\nrun = [[\"echo\"]]\n")

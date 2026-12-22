@@ -1,2 +1,60 @@
 # hcl2eval
-Bounded HCL2 evaluator with budgeted evaluation, process isolation, and schema versioning for cloud-boot handoff
+
+A bounded HCL2 evaluator for untrusted documents, extracted from
+`cloud-boot/guest-init` (`internal/config`). It parses a document with
+`hclsyntax`, evaluates `local` values and function calls under explicit
+budgets, decodes the result into a Go struct, and can run the whole thing in a
+resource-limited child process.
+
+Bibliography: the [hclsyntax spec](https://github.com/hashicorp/hcl/blob/main/hclsyntax/spec.md).
+Dependencies: hcl/v2 v2.26.0, go-cty v1.20.1, go-cty-funcs v0.1.0.
+
+## Packages
+
+| Package | Purpose |
+| --- | --- |
+| `pkg/hcl2eval` | `Load(src, target, Options) error`, `Functions()`, `Limits` |
+| `pkg/hcl2eval/isolate` | run an evaluation in a child process with CPU, data and wall limits |
+| `pkg/schema` | the user-data schema (`Config`, `Document`, `Build`) and the boot-facts skeleton |
+
+## Use
+
+```go
+var doc schema.Document
+err := hcl2eval.Load(src, &doc, hcl2eval.Options{
+    Filename:    "user-data",
+    ErrorPrefix: "config",
+    Variables:   map[string]cty.Value{"meta": meta},
+    Limits:      hcl2eval.Limits{MaxInput: 64 << 10}, // zero fields mean the defaults
+})
+cfg, err := schema.Build(doc)
+```
+
+Errors are `*hcl2eval.Error` (a prefix and the `hcl.Diagnostics`). The name
+`local` is reserved: a variable called `local` is refused.
+
+## Limits (all overridable, zero means the default)
+
+`MaxInput` 65535 bytes, `MaxEvalBytes` 16 MiB of values produced in total,
+`MaxValueBytes` 2 MiB for one value, `MaxProduct` 4096 for repeat-style
+products, `MaxFormatWidth` 4096, `MaxNumberExp` 1100, `MaxPattern` 512,
+`MaxSubject` 64 KiB, `MaxRegexWork` 64 Mi steps.
+
+## Bomb tests
+
+`TestBombsAreRefused` asserts a refusal for a matrix of seven resource bombs
+(the sources are in `pkg/hcl2eval/testdata/fuzz/FuzzLoad` and are the fuzz
+seeds too). CI also runs them under
+`GOMEMLIMIT=512MiB` and `ulimit -v`. The fuzz corpora are committed
+(`pkg/hcl2eval/testdata/fuzz/FuzzLoad`, `pkg/schema/testdata/fuzz/FuzzBuild`).
+
+## Status
+
+- Process isolation uses kernel limits on linux, darwin, netbsd and openbsd.
+  Other platforms keep only the wall timeout and the soft memory limit.
+- `schema.BootFacts` sub-blocks (net, host, locale, keyboard, graphics, lldp,
+  meta) are empty skeletons, tracked in issues.
+
+## License
+
+BSD-3-Clause, see `LICENSE`.
