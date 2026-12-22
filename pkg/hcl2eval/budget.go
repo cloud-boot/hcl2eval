@@ -178,7 +178,10 @@ func meterAST(body *hclsyntax.Body, m *meter) (err error) {
 			// inside the node: charge them before.
 			n.Condition, n.TrueResult, n.FalseResult = wrap(n.Condition), wrap(n.TrueResult), wrap(n.FalseResult)
 		case *hclsyntax.IndexExpr:
-			n.Collection, n.Key = wrap(n.Collection), wrap(n.Key)
+			// Only the key is charged: it is written out for the error of a
+			// failed lookup. The collection is not, or a loop indexing one
+			// large local would charge all of it at every step.
+			n.Key = wrap(n.Key)
 		case *hclsyntax.RelativeTraversalExpr:
 			if err == nil {
 				err = m.checkSteps(n.Traversal)

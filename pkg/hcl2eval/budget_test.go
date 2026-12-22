@@ -259,6 +259,13 @@ func TestFunctionGuardsAllow(t *testing.T) {
 	}
 }
 
+// A loop indexing one large local must not charge the whole local at every
+// step: only the key of an index is charged.
+func TestIndexingALargeLocalInALoop(t *testing.T) {
+	mustLoad(t, "#guest-init\nlocals {\n  l = [for i in range(64) : format(\"%4000s\", i)]\n}\n"+
+		"run = [for i in range(64) : [\"echo\", local.l[i]]]\n")
+}
+
 func TestFormatWidths(t *testing.T) {
 	const max = DefaultMaxFormatWidth
 	for _, c := range []struct {
