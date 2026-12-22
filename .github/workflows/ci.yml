@@ -40,7 +40,7 @@ jobs:
         run: |
           ulimit -v 4194304
           cd pkg/hcl2eval
-          GOMEMLIMIT=512MiB ../../hcl2eval.test-test.count=1 -test.run 'TestBombsAreRefused|TestBombCorpusIsCurrent|TestFunctionGuards' -test.v
+          GOMEMLIMIT=512MiB ../../hcl2eval.test -test.count=1 -test.run 'TestBombsAreRefused|TestBombCorpusIsCurrent|TestFunctionGuards' -test.v
 
   race:
     runs-on: ubuntu-latest
