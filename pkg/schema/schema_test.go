@@ -84,6 +84,55 @@ func TestBuildRefusals(t *testing.T) {
 	}
 }
 
+// TestBuildBounds drives Build directly with a Document, on both sides of
+// every cap, so each cap is asserted by its message and not by luck.
+func TestBuildBounds(t *testing.T) {
+	keys := func(n int) []string {
+		k := make([]string, n)
+		for i := range k {
+			k[i] = goodKey
+		}
+		return k
+	}
+	args := func(n int) []string { return make([]string, n) }
+	prog := func(n int) []string {
+		a := args(n)
+		for i := range a {
+			a[i] = "x"
+		}
+		return a
+	}
+	big := func(n int) string { return strings.Repeat("a", n) }
+	for name, c := range map[string]struct {
+		doc  Document
+		want string // "" = accepted
+	}{
+		"keys at cap":      {Document{Users: []UserBlock{{Name: "u", Keys: keys(MaxKeys)}}}, ""},
+		"keys over cap":    {Document{Users: []UserBlock{{Name: "u", Keys: keys(MaxKeys + 1)}}}, "more than"},
+		"file at cap":      {Document{Files: []FileBlock{{Path: "/a", Content: big(MaxFileBytes)}}}, ""},
+		"file over cap":    {Document{Files: []FileBlock{{Path: "/a", Content: big(MaxFileBytes + 1)}}}, "byte cap"},
+		"path NUL":         {Document{Files: []FileBlock{{Path: "/a\x00b", Content: ""}}}, "NUL"},
+		"argv at cap":      {Document{Run: [][]string{prog(MaxArgs)}}, ""},
+		"argv over cap":    {Document{Run: [][]string{prog(MaxArgs + 1)}}, "arguments"},
+		"argv empty":       {Document{Run: [][]string{{}}}, "arguments"},
+		"key at cap":       {Document{Users: []UserBlock{{Name: "u", Keys: []string{goodKey + " " + big(16384-len(goodKey)-1)}}}}, ""},
+		"key over the cap": {Document{Users: []UserBlock{{Name: "u", Keys: []string{goodKey + " " + big(16384-len(goodKey))}}}}, "too long"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			_, err := Build(&c.doc)
+			switch {
+			case c.want == "" && err != nil:
+				t.Errorf("refused: %v", err)
+			case c.want != "" && (err == nil || !strings.Contains(err.Error(), c.want)):
+				t.Errorf("got %v, want an error containing %q", err, c.want)
+			}
+		})
+	}
+	if err := ValidKey("ssh-ed25519"); err == nil || !strings.Contains(err.Error(), "type and a blob") {
+		t.Errorf("a key without a blob: %v", err)
+	}
+}
+
 func TestValidators(t *testing.T) {
 	for _, h := range []string{"a", "web-1", "a.b.example.com", "A1", "host."} {
 		if err := ValidHostname(h); err != nil {
