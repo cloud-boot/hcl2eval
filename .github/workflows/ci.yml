@@ -1,0 +1,108 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          cache: true
+      - run: go vet ./...
+      - run: go test -count=1 ./...
+
+  # The bomb tests assert a REFUSAL; here they also run under a hard memory
+  # ceiling (GOMEMLIMIT for the Go heap, ulimit -v for the address space), so a
+  # regression is a failed test and never the host's whole memory.
+  bombs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          cache: true
+      - run: go test -c -o hcl2eval.test ./pkg/hcl2eval
+      - name: bombs under GOMEMLIMIT=512MiB and ulimit -v 4 GiB
+        run: |
+          ulimit -v 4194304
+          cd pkg/hcl2eval
+          GOMEMLIMIT=512MiB ../../hcl2eval.test -test.count=1 -test.run 'TestBombsAreRefused|TestBombCorpusIsCurrent|TestFunctionGuards' -test.v
+
+  race:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          cache: true
+      - run: go test -race -count=1 ./...
+
+  fuzz:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          cache: true
+      - run: go test ./pkg/hcl2eval -run '^$' -fuzz '^FuzzLoad$' -fuzztime 30s
+      - run: go test ./pkg/schema -run '^$' -fuzz '^FuzzBuild$' -fuzztime 30s
+
+  gofmt:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          cache: true
+      - name: gofmt -l must print nothing
+        run: test -z "$(gofmt -l .)"
+
+  govulncheck:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          cache: true
+      - run: go install golang.org/x/vuln/cmd/govulncheck@latest
+      - run: govulncheck ./...
+
+  # The OS backends of package isolate are stubs on some platforms (see the
+  # issues); every target must at least compile.
+  cross:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [linux/amd64, linux/arm64, linux/386, darwin/arm64, windows/amd64, openbsd/amd64, freebsd/amd64, netbsd/amd64]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          cache: true
+      - name: build and vet for ${{ matrix.target }}
+        run: |
+          export GOOS="${TARGET%/*}" GOARCH="${TARGET#*/}"
+          go build ./...
+          go vet ./...
+        env:
+          TARGET: ${{ matrix.target }}
