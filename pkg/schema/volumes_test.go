@@ -111,7 +111,7 @@ func TestVolumeRefusals(t *testing.T) {
 		{"format with duid", "never formatted", mod(func(b *VolumeBlock) { b.Size, b.DUID, b.Format = nil, str(goodDUID), true })},
 		// Ahead of the empty size, which would panic without the length check.
 		{"size too long", "want a number", mod(func(b *VolumeBlock) { b.Size = str("000000000000000000001G") })},
-		{"size without suffix","size", mod(func(b *VolumeBlock) { b.Size = str("20") })},
+		{"size without suffix", "size", mod(func(b *VolumeBlock) { b.Size = str("20") })},
 		{"size empty", "want a number", mod(func(b *VolumeBlock) { b.Size = str("") })},
 		{"size letters", "want a number", mod(func(b *VolumeBlock) { b.Size = str("xG") })},
 		// Without the suffix check this would be read as 2097152 bytes.
