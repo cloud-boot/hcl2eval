@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- `pkg/schema`: `BootFacts` types the `disks` boot fact (PCI address, size,
+  serial prefix, boot flag) with `BootFactsVersion` and its bounds. User data
+  cannot set it.
+
 ## v0.2.0
 
 - `pkg/schema`: the `user` block takes `create`, `groups`, `shell` and `doas`

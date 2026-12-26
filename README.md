@@ -78,8 +78,10 @@ seeds too). CI also runs them under
 
 - Process isolation uses kernel limits on linux, darwin, netbsd and openbsd.
   Other platforms keep only the wall timeout and the soft memory limit.
-- `schema.BootFacts` sub-blocks (net, host, locale, keyboard, graphics, lldp,
-  meta) are empty skeletons, tracked in issues.
+- `schema.BootFacts` types one fact, `disks`, with its document version and
+  bounds. It is types only: a consumer bounds the input, refuses an unknown
+  version and validates every value. The other sub-blocks (net, host, locale,
+  keyboard, graphics, lldp, meta) are empty skeletons, tracked in issues.
 
 ## License
 
