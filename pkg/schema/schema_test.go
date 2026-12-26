@@ -20,7 +20,7 @@ func decode(t *testing.T, src string) (*Config, error) {
 }
 
 func TestSchemaVersion(t *testing.T) {
-	if SchemaVersion != "0.2.0" {
+	if SchemaVersion != "0.3.0" {
 		t.Errorf("SchemaVersion = %q", SchemaVersion)
 	}
 }
@@ -180,6 +180,7 @@ func FuzzBuild(f *testing.F) {
 		if err != nil {
 			return
 		}
+		checkVolumes(t, c)
 		for _, w := range c.WriteFiles {
 			if !strings.HasPrefix(w.Path, "/") || w.Perm > 0o777 || len(w.Data) > MaxFileBytes {
 				t.Fatalf("unsafe accepted: %+v", w)

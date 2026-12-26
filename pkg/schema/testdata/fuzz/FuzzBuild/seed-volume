@@ -1,0 +1,2 @@
+go test fuzz v1
+[]byte("volume \"data\" {\n size = \"1G\"\n mount = \"/data\"\n format = true\n grow = true\n owner = \"www\"\n mode = \"0750\"\n}\nvolume \"pg\" {\n duid = \"0123456789abcdef\"\n mount = \"/var/postgresql\"\n}\n")
