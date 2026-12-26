@@ -33,6 +33,32 @@ cfg, err := schema.Build(doc)
 Errors are `*hcl2eval.Error` (a prefix and the `hcl.Diagnostics`). The name
 `local` is reserved: a variable called `local` is refused.
 
+## The `user` block
+
+```hcl
+user "ops" {
+  create = true                       # create the account when it is missing
+  ssh_authorized_keys = ["ssh-ed25519 AAAA... me@host"]
+  groups = ["wheel"]                  # secondary groups
+  shell  = "/bin/ksh"                 # default: the system's
+  doas   = "nopass"                   # or "none" (the default)
+}
+```
+
+- Without `create = true` the account must already exist and only
+  `ssh_authorized_keys` is accepted; `groups`, `shell` and `doas` are errors,
+  so that a mistyped name fails instead of changing something.
+- There is no password attribute. A created account is meant to be reached by
+  key.
+- With `create = true`, `root` and names made only of digits are refused.
+- Names and group names are `[A-Za-z0-9_.-]`, at most 32, not starting with
+  `-`, and never `.` or `..`. At most 16 groups, none listed twice.
+- `shell` is a clean absolute path of printable ASCII without space or colon.
+  Whether it exists and is a login shell is checked by the consumer.
+- `doas` is a closed set: there is no free-form rule text.
+
+Lower limits of one system (OpenBSD allows 31 characters) are the consumer's.
+
 ## Limits (all overridable, zero means the default)
 
 `MaxInput` 65535 bytes, `MaxEvalBytes` 16 MiB of values produced in total,

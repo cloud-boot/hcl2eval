@@ -8,10 +8,10 @@
 //     and the validators in userdata.go): fully typed, behaviour unchanged;
 //   - SKELETONS of the cloudboot.* blocks agreed on 2026-12-22 (bootfacts.go):
 //     empty, typed placeholders whose shape is NOT decided and which are not
-//     decodable yet. Their fields land before v0.2.0, tracked by
+//     decodable yet. Their fields are still to come, tracked by
 //     https://github.com/cloud-boot/guest-init/issues/11.
 package schema
 
 // SchemaVersion is the version of the schema in this module. It changes with the
 // module: a field added or a rule tightened is a new MINOR below v1.
-const SchemaVersion = "0.1.0"
+const SchemaVersion = "0.2.0"

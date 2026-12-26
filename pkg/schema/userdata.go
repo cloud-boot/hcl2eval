@@ -28,10 +28,19 @@ type Config struct {
 	RunCmd     []Command
 }
 
-// User names an existing account and the keys to authorise for it.
+// User names an account and the keys to authorise for it. Unless Create is set
+// the account must already exist and only its keys are touched.
 type User struct {
 	Name              string
 	SSHAuthorizedKeys []string
+	// Create asks for the account to be created when it is missing.
+	Create bool
+	// Groups are secondary groups the account must belong to.
+	Groups []string
+	// Shell is the login shell of a created account; "" is the system default.
+	Shell string
+	// Doas is DoasNopass or "" for no rule.
+	Doas string
 }
 
 // WriteFile is one file to create.
@@ -48,8 +57,12 @@ type Command struct {
 
 // UserBlock is the `user "name" { ... }` block.
 type UserBlock struct {
-	Name string   `hcl:"name,label"`
-	Keys []string `hcl:"ssh_authorized_keys,optional"`
+	Name   string   `hcl:"name,label"`
+	Keys   []string `hcl:"ssh_authorized_keys,optional"`
+	Create bool     `hcl:"create,optional"`
+	Groups []string `hcl:"groups,optional"`
+	Shell  *string  `hcl:"shell,optional"`
+	Doas   *string  `hcl:"doas,optional"`
 }
 
 // FileBlock is the `file "/path" { ... }` block.
@@ -82,7 +95,7 @@ func (c *Config) Document() *Document {
 		d.Hostname = &c.Hostname
 	}
 	for _, u := range c.Users {
-		d.Users = append(d.Users, UserBlock{Name: u.Name, Keys: u.SSHAuthorizedKeys})
+		d.Users = append(d.Users, u.block())
 	}
 	for _, f := range c.WriteFiles {
 		p := strconv.FormatUint(uint64(f.Perm), 8)
@@ -108,22 +121,15 @@ func Build(d *Document) (*Config, error) {
 	}
 	seen := map[string]bool{}
 	for _, u := range d.Users {
-		if !ValidUserName(u.Name) {
-			return nil, fmt.Errorf("user %q: bad name", u.Name)
-		}
 		if seen[u.Name] {
 			return nil, fmt.Errorf("user %q: defined twice", u.Name)
 		}
 		seen[u.Name] = true
-		if len(u.Keys) > MaxKeys {
-			return nil, fmt.Errorf("user %q: more than %d keys", u.Name, MaxKeys)
+		user, err := newUser(u)
+		if err != nil {
+			return nil, fmt.Errorf("user %q: %w", u.Name, err)
 		}
-		for j, k := range u.Keys {
-			if err := ValidKey(k); err != nil {
-				return nil, fmt.Errorf("user %q: ssh_authorized_keys[%d]: %w", u.Name, j, err)
-			}
-		}
-		c.Users = append(c.Users, User{Name: u.Name, SSHAuthorizedKeys: u.Keys})
+		c.Users = append(c.Users, user)
 	}
 	if len(d.Files) > MaxFiles {
 		return nil, fmt.Errorf("file: more than %d", MaxFiles)
@@ -199,9 +205,10 @@ func ValidHostname(h string) error {
 	return nil
 }
 
-// ValidUserName accepts the portable user name set.
+// ValidUserName accepts the portable user name set. "." and ".." are refused:
+// they name directories, not accounts.
 func ValidUserName(n string) bool {
-	if n == "" || len(n) > 32 || n[0] == '-' {
+	if n == "" || n == "." || n == ".." || len(n) > 32 || n[0] == '-' {
 		return false
 	}
 	for _, r := range n {

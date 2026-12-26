@@ -20,7 +20,7 @@ func decode(t *testing.T, src string) (*Config, error) {
 }
 
 func TestSchemaVersion(t *testing.T) {
-	if SchemaVersion != "0.1.0" {
+	if SchemaVersion != "0.2.0" {
 		t.Errorf("SchemaVersion = %q", SchemaVersion)
 	}
 }
@@ -149,7 +149,7 @@ func TestValidators(t *testing.T) {
 			t.Errorf("ValidUserName(%q) refused", n)
 		}
 	}
-	for _, n := range []string{"", "-a", "a b", "a/b", strings.Repeat("a", 33)} {
+	for _, n := range []string{"", "-a", "a b", "a/b", ".", "..", strings.Repeat("a", 33)} {
 		if ValidUserName(n) {
 			t.Errorf("ValidUserName(%q) accepted", n)
 		}
@@ -195,8 +195,15 @@ func FuzzBuild(f *testing.F) {
 				t.Fatalf("bad argv accepted: %+v", cmd)
 			}
 		}
-		if _, err := Build(c.Document()); err != nil {
+		for _, u := range c.Users {
+			checkAccepted(t, u)
+		}
+		back, err := Build(c.Document())
+		if err != nil {
 			t.Fatalf("a built config does not survive its own round trip: %v", err)
+		}
+		if !reflect.DeepEqual(c.Users, back.Users) {
+			t.Fatalf("round trip changed the users:\n%+v\n%+v", c.Users, back.Users)
 		}
 	})
 }
