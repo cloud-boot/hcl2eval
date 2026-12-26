@@ -110,8 +110,11 @@ func TestVolumeRefusals(t *testing.T) {
 		{"short duid", "duid", mod(func(b *VolumeBlock) { b.Size, b.DUID = nil, str("0123") })},
 		{"format with duid", "never formatted", mod(func(b *VolumeBlock) { b.Size, b.DUID, b.Format = nil, str(goodDUID), true })},
 		{"size without suffix", "size", mod(func(b *VolumeBlock) { b.Size = str("20") })},
-		{"size empty", "size", mod(func(b *VolumeBlock) { b.Size = str("") })},
-		{"size letters", "size", mod(func(b *VolumeBlock) { b.Size = str("xG") })},
+		{"size empty", "want a number", mod(func(b *VolumeBlock) { b.Size = str("") })},
+		{"size letters", "want a number", mod(func(b *VolumeBlock) { b.Size = str("xG") })},
+		// Without the suffix check this would be read as 2097152 bytes.
+		{"size unknown suffix", "want a number", mod(func(b *VolumeBlock) { b.Size = str("2097152B") })},
+		{"size too long", "want a number", mod(func(b *VolumeBlock) { b.Size = str("000000000000000000001G") })},
 		{"size too small", "out of range", mod(func(b *VolumeBlock) { b.Size = str("1K") })},
 		{"size overflow", "out of range", mod(func(b *VolumeBlock) { b.Size = str("99999999999999999G") })},
 		{"size wraps", "out of range", mod(func(b *VolumeBlock) { b.Size = str("16777217T") })},
