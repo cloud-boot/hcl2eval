@@ -1,5 +1,14 @@
 # Changelog
 
+## v0.4.0 (unreleased)
+
+- `pkg/schema`: `BootFacts` types the `disks` boot fact (PCI address, size,
+  serial prefix, boot flag) with `BootFactsVersion` and its bounds. User data
+  cannot set it.
+- `pkg/schema`: `ParseBootFacts` reads a boot facts document and refuses the
+  whole of it on anything ambiguous. The contract (missing boot disk,
+  duplicates, PCI segments, freshness) is documented on `BootFacts`.
+
 ## v0.3.0 (unreleased)
 
 - `pkg/schema`: `volume "name" { duid | size, mount, format, grow, owner, mode }`
