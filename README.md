@@ -15,7 +15,7 @@ Dependencies: hcl/v2 v2.26.0, go-cty v1.20.1, go-cty-funcs v0.1.0.
 | --- | --- |
 | `pkg/hcl2eval` | `Load(src, target, Options) error`, `Functions()`, `Limits` |
 | `pkg/hcl2eval/isolate` | run an evaluation in a child process with CPU, data and wall limits |
-| `pkg/schema` | the user-data schema (`Config`, `Document`, `Build`) and the boot-facts skeleton |
+| `pkg/schema` | the user-data schema (`Config`, `Document`, `Build`) and the boot facts (`BootFacts`, `ParseBootFacts`) |
 
 ## Use
 
@@ -59,6 +59,21 @@ user "ops" {
 
 Lower limits of one system (OpenBSD allows 31 characters) are the consumer's.
 
+## Boot facts
+
+`schema.ParseBootFacts(data)` reads the JSON document the firmware stage
+leaves for the guest. A guest may choose a disk to format from it, so anything
+ambiguous refuses the whole document: more than 8192 bytes, a version other
+than 1, unknown, repeated or wrongly cased names, `null`, trailing data, a
+missing address or size, more than 32 disks, two disks at one PCI address, two
+boot disks, a boot disk with a serial or another disk without a usable one.
+
+- The boot disk may be missing; it is then unknown.
+- Two disks may share a serial prefix: refuse a prefix that matches both.
+- A guest that cannot map PCI segments must refuse a segment other than 0.
+- The document describes one boot. Copy it to volatile storage and delete it
+  from the ESP before using it; do not use it if the deletion fails.
+
 ## Limits (all overridable, zero means the default)
 
 `MaxInput` 65535 bytes, `MaxEvalBytes` 16 MiB of values produced in total,
@@ -72,15 +87,13 @@ products, `MaxFormatWidth` 4096, `MaxNumberExp` 1100, `MaxPattern` 512,
 (the sources are in `pkg/hcl2eval/testdata/fuzz/FuzzLoad` and are the fuzz
 seeds too). CI also runs them under
 `GOMEMLIMIT=512MiB` and `ulimit -v`. The fuzz corpora are committed
-(`pkg/hcl2eval/testdata/fuzz/FuzzLoad`, `pkg/schema/testdata/fuzz/FuzzBuild`).
+(`pkg/hcl2eval/testdata/fuzz/FuzzLoad`, `pkg/schema/testdata/fuzz/FuzzBuild` and `FuzzParseBootFacts`).
 
 ## Status
 
 - Process isolation uses kernel limits on linux, darwin, netbsd and openbsd.
   Other platforms keep only the wall timeout and the soft memory limit.
-- `schema.BootFacts` types one fact, `disks`, with its document version and
-  bounds. It is types only: a consumer bounds the input, refuses an unknown
-  version and validates every value. The other sub-blocks (net, host, locale,
+- `schema.BootFacts` types one fact, `disks`. The other sub-blocks (net, host, locale,
   keyboard, graphics, lldp, meta) are empty skeletons, tracked in issues.
 
 ## License

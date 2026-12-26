@@ -1,0 +1,2 @@
+go test fuzz v1
+[]byte("{\"version\":1,\"disks\":[{\"segment\":65535,\"bus\":255,\"device\":31,\"function\":7,\"size_bytes\":18446744073709551615,\"serial_prefix\":\"a.b_c:d-e\"}]}")

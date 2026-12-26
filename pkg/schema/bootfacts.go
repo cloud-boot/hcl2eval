@@ -2,8 +2,21 @@ package schema
 
 // BootFacts is the cloudboot.* namespace: what cloud-boot learned about the
 // machine and hands to the userland agent. It is input from outside that
-// agent: read it with a size bound, check Version and check every value before
-// use.
+// agent: read it with ParseBootFacts, which bounds it and checks every value.
+//
+// The contract of the document:
+//
+//   - A boot disk may be missing: the firmware stage lists it only when it
+//     could read its size. A reader then treats the boot disk as unknown.
+//   - Duplicates are refused: a repeated member name, two disks at one address,
+//     two boot disks.
+//   - Disks may be on several PCI segments. What to do then is the reader's
+//     decision, and a guest that cannot map PCI segments to its devices must
+//     refuse a disk on a segment other than 0.
+//   - The document describes one boot. A reader copies it to volatile storage
+//     and deletes it from the ESP before using it, and does not use it if the
+//     deletion fails: a document left there would describe the disks of an
+//     earlier boot to a later one.
 //
 // Only Version and Disks are defined. The other blocks are still SKELETONS:
 // empty, typed placeholders that no document can set, each tracked by its own
