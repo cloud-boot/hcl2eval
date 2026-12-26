@@ -20,7 +20,7 @@ func decode(t *testing.T, src string) (*Config, error) {
 }
 
 func TestSchemaVersion(t *testing.T) {
-	if SchemaVersion != "0.2.0" {
+	if SchemaVersion != "0.3.0" {
 		t.Errorf("SchemaVersion = %q", SchemaVersion)
 	}
 }
