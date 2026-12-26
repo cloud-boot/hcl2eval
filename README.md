@@ -74,6 +74,25 @@ boot disks, a boot disk with a serial or another disk without a usable one.
 - The document describes one boot. Copy it to volatile storage and delete it
   from the ESP before using it; do not use it if the deletion fails.
 
+## Data volumes
+
+```hcl
+volume "data" {
+  size   = "20G"    # or duid = "0123456789abcdef", exactly one
+  mount  = "/data"
+  format = true     # default false; needs size
+  grow   = true
+  owner  = "www"
+  mode   = "0750"
+}
+```
+
+The name (at most 16 characters of `a-z 0-9 _ -`, a letter first) is what a
+consumer records as the disklabel pack name, so a volume first selected by
+`size` is found again by name once labelled. The mount path is clean and
+absolute, holds only `A-Z a-z 0-9 . _ - /`, and is not a system directory. Two
+volumes may not share a name, a duid, a size or overlapping mount paths.
+
 ## Limits (all overridable, zero means the default)
 
 `MaxInput` 65535 bytes, `MaxEvalBytes` 16 MiB of values produced in total,

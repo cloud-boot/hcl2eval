@@ -14,4 +14,4 @@ package schema
 
 // SchemaVersion is the version of the schema in this module. It changes with the
 // module: a field added or a rule tightened is a new MINOR below v1.
-const SchemaVersion = "0.2.0"
+const SchemaVersion = "0.4.0"
