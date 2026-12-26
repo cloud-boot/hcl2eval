@@ -129,7 +129,7 @@ func TestParseBootFactsRefuses(t *testing.T) {
 		{"non-ASCII serial", data(`abc`, `é`), "outside"},
 		{"escaped NUL in serial", data(`abc`, `a\u0000`), "outside"},
 	} {
-		got, err := ParseBootFacts([]byte(c.in))
+		got, err := parseNoCrash([]byte(c.in))
 		if err == nil || !strings.Contains(err.Error(), c.want) {
 			t.Errorf("%s: error %v, want one containing %q", c.name, err, c.want)
 		}
@@ -152,6 +152,18 @@ func TestParseBootFactsErrorsAreBounded(t *testing.T) {
 			t.Errorf("want a short refusal, got %.300v", err)
 		}
 	}
+}
+
+// parseNoCrash reports a crash of the reader as its result, so that the case
+// which caused it fails by name: a document is refused with an error, never
+// with a crash.
+func parseNoCrash(data []byte) (f BootFacts, err error) {
+	defer func() {
+		if r := recover(); r != nil {
+			err = fmt.Errorf("the reader crashed: %v", r)
+		}
+	}()
+	return ParseBootFacts(data)
 }
 
 var serialShape = regexp.MustCompile(`^[A-Za-z0-9._:-]{1,20}$`)
