@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.2.0
+
+- `pkg/schema`: the `user` block takes `create`, `groups`, `shell` and `doas`
+  (`"none"` or `"nopass"`). Without `create = true` only
+  `ssh_authorized_keys` is accepted, so existing documents keep their meaning.
+  User schema 0.2.0.
+- `pkg/schema`: the user names `.` and `..` are refused (#12).
+
 ## v0.1.0
 
 Initial release, extracted from `cloud-boot/guest-init` `internal/config` at

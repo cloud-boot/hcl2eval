@@ -1,0 +1,2 @@
+go test fuzz v1
+[]byte("user \"ops\" {\n create = true\n groups = [\"wheel\"]\n shell = \"/bin/ksh\"\n doas = \"nopass\"\n}\n")
