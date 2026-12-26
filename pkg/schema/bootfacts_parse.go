@@ -6,6 +6,7 @@ import (
 	"encoding/json/v2"
 	"errors"
 	"fmt"
+	"io"
 	"slices"
 )
 
@@ -87,16 +88,23 @@ func ParseBootFacts(data []byte) (BootFacts, error) {
 }
 
 // refuseNull reads the document token by token, because decoding turns a null
-// into a zero value. It stops at the first token it cannot read: whatever is
-// wrong there is refused by the decoding that follows.
+// into a zero value. A document has no more tokens than bytes, so the scan is
+// bounded by its length and refuses if it has not ended by then.
 func refuseNull(data []byte) error {
 	dec := jsontext.NewDecoder(bytes.NewReader(data))
-	for tok, err := dec.ReadToken(); err == nil; tok, err = dec.ReadToken() {
+	for range len(data) + 1 {
+		tok, err := dec.ReadToken()
+		if err == io.EOF {
+			return nil
+		}
+		if err != nil {
+			return decodeError(err)
+		}
 		if tok.Kind() == 'n' {
 			return fmt.Errorf("boot facts: null at byte %d", dec.InputOffset())
 		}
 	}
-	return nil
+	return errors.New("boot facts: the scan for null did not end")
 }
 
 // decodeError quotes a bounded part of err and does not wrap it.
