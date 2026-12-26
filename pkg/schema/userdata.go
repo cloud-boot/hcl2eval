@@ -26,6 +26,7 @@ type Config struct {
 	Users      []User
 	WriteFiles []WriteFile
 	RunCmd     []Command
+	Volumes    []Volume
 }
 
 // User names an account and the keys to authorise for it. Unless Create is set
@@ -85,6 +86,8 @@ type Document struct {
 	Users    []UserBlock `hcl:"user,block"`
 	Files    []FileBlock `hcl:"file,block"`
 	Run      [][]string  `hcl:"run,optional"`
+
+	Volumes []VolumeBlock `hcl:"volume,block"`
 }
 
 // Document is the inverse of Build, for a result that crossed a trust boundary
@@ -103,6 +106,9 @@ func (c *Config) Document() *Document {
 	}
 	for _, r := range c.RunCmd {
 		d.Run = append(d.Run, r.Argv)
+	}
+	for _, v := range c.Volumes {
+		d.Volumes = append(d.Volumes, v.block())
 	}
 	return &d
 }
@@ -158,6 +164,11 @@ func Build(d *Document) (*Config, error) {
 		}
 		c.RunCmd = append(c.RunCmd, Command{Argv: argv})
 	}
+	v, err := buildVolumes(d.Volumes)
+	if err != nil {
+		return nil, err
+	}
+	c.Volumes = v
 	return &c, nil
 }
 

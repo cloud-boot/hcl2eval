@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.3.0 (unreleased)
+
+- `pkg/schema`: `volume "name" { duid | size, mount, format, grow, owner, mode }`
+  blocks describe attached data disks (`Config.Volumes`). User schema 0.3.0.
+
 ## v0.2.0
 
 - `pkg/schema`: the `user` block takes `create`, `groups`, `shell` and `doas`
